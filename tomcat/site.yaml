@@ -1,0 +1,7 @@
+---
+- name: Install Tomcat using Role
+  hosts: web
+  become: yes
+
+  roles:
+    - tomcat

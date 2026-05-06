@@ -1,0 +1,93 @@
+---
+- name: Install Java
+  ansible.builtin.apt:
+    name: "{{ java_package }}"
+    state: present
+    update_cache: yes
+
+- name: Create tomcat group
+  ansible.builtin.group:
+    name: "{{ tomcat_group }}"
+    state: present
+
+- name: Create tomcat user
+  ansible.builtin.user:
+    name: "{{ tomcat_user }}"
+    group: "{{ tomcat_group }}"
+    home: "{{ tomcat_install_dir }}"
+    create_home: no
+    shell: /bin/false
+    system: true
+
+- name: Create tomcat installation directory
+  ansible.builtin.file:
+    path: "{{ tomcat_install_dir }}"
+    state: directory
+    owner: "{{ tomcat_user }}"
+    group: "{{ tomcat_group }}"
+    mode: "0755"
+
+- name: Download Tomcat archive
+  ansible.builtin.get_url:
+    url: "{{ tomcat_archive_url }}"
+    dest: "{{ tomcat_archive_dest }}"
+    mode: "0644"
+
+- name: Extract Tomcat archive
+  ansible.builtin.unarchive:
+    src: "{{ tomcat_archive_dest }}"
+    dest: "{{ tomcat_install_dir }}"
+    remote_src: true
+    owner: "{{ tomcat_user }}"
+    group: "{{ tomcat_group }}"
+    extra_opts: ["--strip-components=1"]
+    creates: "{{ tomcat_install_dir }}/bin"
+
+- name: Set ownership on Tomcat directory
+  ansible.builtin.file:
+    path: "{{ tomcat_install_dir }}"
+    owner: "{{ tomcat_user }}"
+    group: "{{ tomcat_group }}"
+    recurse: true
+
+- name: Adjust permissions on conf directory
+  ansible.builtin.file:
+    path: "{{ tomcat_install_dir }}/conf"
+    mode: "0750"
+    owner: "{{ tomcat_user }}"
+    group: "{{ tomcat_group }}"
+    recurse: true
+
+- name: Configure tomcat-users.xml
+  ansible.builtin.blockinfile:
+    path: "{{ tomcat_install_dir }}/conf/tomcat-users.xml"
+    insertafter: "<tomcat-users>"
+    block: |
+      <user username="admin" password="admin" roles="manager-gui,admin-gui,manager-script"/>
+
+- name: Disable RemoteAddrValve in manager context.xml
+  ansible.builtin.replace:
+    path: "{{ tomcat_install_dir }}/webapps/manager/META-INF/context.xml"
+    regexp: '(<Valve.*RemoteAddrValve.*>)'
+    replace: '<!-- \1 -->'
+
+- name: Disable RemoteAddrValve in host-manager context.xml
+  ansible.builtin.replace:
+    path: "{{ tomcat_install_dir }}/webapps/host-manager/META-INF/context.xml"
+    regexp: '(<Valve.*RemoteAddrValve.*>)'
+    replace: '<!-- \1 -->'
+
+- name: Deploy Tomcat systemd service
+  ansible.builtin.template:
+    src: tomcat.service.j2
+    dest: /etc/systemd/system/tomcat.service
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart Tomcat
+
+- name: Enable and start Tomcat
+  ansible.builtin.systemd:
+    name: tomcat
+    state: started
+    enabled: yes

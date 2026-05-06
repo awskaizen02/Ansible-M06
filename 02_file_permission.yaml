@@ -1,0 +1,33 @@
+---
+- name: File Management
+  hosts: all
+  become: yes
+
+  tasks:
+    - name: Create a directory
+      ansible.builtin.file:
+        path: /opt/demo
+        state: directory
+        mode: '0755'
+
+    - name: Create a file
+      ansible.builtin.file:
+        path: /opt/demo/sample.txt
+        state: touch
+
+    - name: Copy content to file
+      ansible.builtin.copy:
+        dest: /opt/demo/sample.txt
+        content: "Hello from Ansible!"
+
+    - name: Set permissions
+      ansible.builtin.file:
+        path: /opt/demo/sample.txt
+        mode: '0644'
+
+    - name: Change file ownership, group and permissions
+      ansible.builtin.file:
+        path: /opt/demo
+        owner: ansible
+        group: ansible
+        recurse: yes

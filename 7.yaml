@@ -1,0 +1,16 @@
+---
+- name: Install Nginx on specific host
+  hosts: 172.31.13.122
+  become: yes
+  gather_facts: yes  # Required so 'when' can access facts
+
+  tasks:
+    - name: Install nginx using dnf
+      ansible.builtin.dnf:
+        name: nginx
+        state: present
+        update_cache: yes
+      when:
+        - ansible_facts["os_family"] == "RedHat"
+        - ansible_facts["pkg_mgr"] == "dnf"
+

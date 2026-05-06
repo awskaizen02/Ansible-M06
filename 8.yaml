@@ -1,0 +1,25 @@
+---
+- name: Install Nginx and common tools
+  hosts: dev
+  become: yes
+  gather_facts: yes
+
+  vars:
+    common_packages:
+      - git
+      - curl
+      - wget
+
+
+  tasks:
+
+    - name: Update APT cache (Ubuntu/Debian)
+      apt:
+        update_cache: yes
+      when: ansible_facts["os_family"] == "Debian"
+
+    - name: Update YUM cache (Amazon Linux / RHEL)
+      yum:
+        update_cache: yes
+      when: ansible_facts["os_family"] == "RedHat"
+

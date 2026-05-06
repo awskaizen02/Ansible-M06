@@ -1,0 +1,50 @@
+---
+- name: Demonstrate Ansible Magic Variables
+  hosts: dev
+  become: false
+
+  tasks:
+
+    - name: Show current host name
+      debug:
+        msg: "Current host is {{ inventory_hostname }}"
+
+    - name: Show short host name
+      debug:
+        msg: "Short hostname is {{ inventory_hostname_short }}"
+
+    - name: Show all hosts in play
+      debug:
+        msg: "All hosts: {{ ansible_play_hosts_all }}"
+
+    - name: Show current batch of hosts (serial execution)
+      debug:
+        msg: "Current batch: {{ ansible_play_batch }}"
+
+    - name: Show host variables
+      debug:
+        msg: "Hostvars for this host: {{ hostvars[inventory_hostname] }}"
+
+    - name: Show group names for this host
+      debug:
+        msg: "Groups this host belongs to: {{ group_names }}"
+
+    - name: Show all groups
+      debug:
+        msg: "All groups: {{ groups.keys() }}"
+
+    - name: Show playbook directory
+      debug:
+        msg: "Playbook dir: {{ playbook_dir }}"
+
+    - name: Show inventory file path
+      debug:
+        msg: "Inventory file: {{ inventory_file }}"
+
+    - name: Show role path (if used in role)
+      debug:
+        msg: "Role path: {{ role_path | default('Not in a role') }}"
+
+    - name: Show ansible version
+      debug:
+        msg: "Ansible version: {{ ansible_version.full }}"

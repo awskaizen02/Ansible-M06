@@ -1,0 +1,47 @@
+---
+- name: Command Execution (DevOps Optimized)
+  hosts: dev
+  become: yes
+
+  tasks:
+
+    # ✅ SCENARIO 1: Read-only system check
+    - name: Check available disk space
+      ansible.builtin.command: df -h /
+      register: disk_output
+      changed_when: false
+
+    # ✅ SCENARIO 2: Idempotent directory creation (BEST PRACTICE)
+    - name: Create deployment directory
+      ansible.builtin.file:
+        path: /opt/myapp
+        state: directory
+        mode: '0755'
+
+    # (Alternative using command correctly)
+    - name: Create directory using command (not recommended)
+      ansible.builtin.command:
+        cmd: mkdir -p /opt/myapp
+        creates: /opt/myapp
+
+    # ✅ SCENARIO 3: Shell with piping
+    - name: Top 5 memory consuming processes
+      ansible.builtin.shell: ps aux --sort=-%mem | head -n 6
+      register: memory_hogs
+      changed_when: false
+
+    # ✅ SCENARIO 4: Controlled logging (better approach)
+    - name: Add timestamp log entry (idempotent-ish)
+      ansible.builtin.lineinfile:
+        path: /var/log/ansible_audit.log
+        line: "{{ ansible_date_time.iso8601 }} - Server checked"
+        create: yes
+
+    # ✅ SCENARIO 5: Display outputs
+    - name: Print disk space
+      ansible.builtin.debug:
+        msg: "{{ disk_output.stdout_lines }}"
+
+    - name: Print memory hogs
+      ansible.builtin.debug:
+        msg: "{{ memory_hogs.stdout_lines }}"

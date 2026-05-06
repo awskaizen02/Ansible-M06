@@ -1,0 +1,51 @@
+---
+- name: Demonstrate Ansible Block with Rescue and Always
+  hosts: dev
+  become: true
+
+  tasks:
+
+    - name: Install and configure nginx using block
+      block:
+
+        - name: Install nginx
+          package:
+            name: nginx
+            state: present
+
+        - name: Start nginx service
+          service:
+            name: nginx
+            state: started
+            enabled: true
+
+        - name: Verify nginx is running
+          command: systemctl status nginx
+          register: nginx_status
+
+        - name: Print nginx status
+          debug:
+            msg: "{{ nginx_status.stdout }}"
+
+      rescue:
+
+        - name: Handle failure - install apache instead
+          package:
+            name: apache2
+            state: present
+
+        - name: Start apache service
+          service:
+            name: apache2
+            state: started
+            enabled: true
+
+        - name: Debug failure message
+          debug:
+            msg: "Nginx failed. Apache installed as fallback."
+
+      always:
+
+        - name: Always run - notify completion
+          debug:
+            msg: "Block execution completed (success or failure)."
